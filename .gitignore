@@ -1,0 +1,6 @@
+/.godot/
+/.spritebranch/
+/spritebranch_art/
+*.tmp
+.env
+.env.*
