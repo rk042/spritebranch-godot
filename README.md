@@ -60,13 +60,11 @@ Open `res://demo/solar_rush/solar_rush.tscn` and select **PLAY**. Try **J** for 
 
 ## Compatibility, costs and privacy
 
-- **Tested on** Godot 4.8 stable Standard, Windows x86_64, Compatibility renderer. Other configurations are unverified.
-- **Generation** requires internet access, your own OpenAI API key, model access and API billing. The addon is free. **Run** and **Retry** can incur charges for both prompt refinement and image generation.
-- **Data sent to OpenAI** includes prompts and image settings. Variations also send the source PNG. Only use content you can share. [API and privacy details](https://github.com/rk042/spritebranch-godot/blob/main/addons/spritebranch/README.md#api-costs-transmitted-data-and-limits)
-- **Local data** includes prompts, settings and images in `.spritebranch/`. Exclude this folder from Git and exports. Manually entered keys stay in memory for the editor session.
+- **Compatibility** — Tested on Windows x86_64 with Godot 4.8 stable Standard and the Compatibility renderer. Other configurations are unverified.
+- **API costs** — SpriteBranch is free. Generating artwork requires an internet connection, your own OpenAI API key, model access and API billing. **Run** and **Retry** can incur charges for both prompt refinement and image generation.
+- **What OpenAI receives** — Generation sends your prompt and image settings. Variations also send the selected source PNG. Only use content you can share. [API and privacy details](https://github.com/rk042/spritebranch-godot/blob/main/addons/spritebranch/README.md#api-costs-transmitted-data-and-limits)
+- **Local storage** — SpriteBranch saves prompts, settings and images in `.spritebranch/`. Keep this folder out of Git and exports. Manually entered API keys stay in memory for the editor session.
 
 AI assisted with code and documentation. Both games use AI-generated artwork.
 
 [Documentation](addons/spritebranch/README.md) · [Changelog](https://github.com/rk042/spritebranch-godot/blob/main/addons/spritebranch/CHANGELOG.md) · [MIT license for code](addons/spritebranch/LICENSE) · [Report an issue](https://github.com/rk042/spritebranch-godot/issues)
-
-Remove keys, private prompts, artwork and local paths from reports.
