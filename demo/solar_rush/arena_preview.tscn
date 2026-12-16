@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/solar_rush/arena_preview.gd" id="1_preview"]
+[ext_resource type="PackedScene" path="res://demo/solar_rush/sunset_heights.tscn" id="2_arena"]
+[ext_resource type="Script" path="res://demo/solar_rush/fighter_sprite.gd" id="3_sprite"]
+[ext_resource type="SpriteFrames" path="res://demo/solar_rush/kairo_frames.tres" id="4_kairo"]
+[ext_resource type="SpriteFrames" path="res://demo/solar_rush/veska_frames.tres" id="5_veska"]
+
+[node name="ArenaPreview" type="Node2D"]
+script = ExtResource("1_preview")
+
+[node name="SunsetHeights" parent="." instance=ExtResource("2_arena")]
+z_index = -1
+
+[node name="Ground" type="Node2D" parent="."]
+position = Vector2(0, 426)
+
+[node name="Kairo" type="Node2D" parent="Ground"]
+position = Vector2(229, 0)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Ground/Kairo"]
+texture_filter = 1
+position = Vector2(0, -64)
+scale = Vector2(0.173, 0.173)
+sprite_frames = ExtResource("4_kairo")
+animation = &"idle"
+autoplay = "idle"
+script = ExtResource("3_sprite")
+
+[node name="Veska" type="Node2D" parent="Ground"]
+position = Vector2(539, 0)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Ground/Veska"]
+texture_filter = 1
+position = Vector2(4.844, -64)
+scale = Vector2(0.173, 0.173)
+sprite_frames = ExtResource("5_veska")
+animation = &"idle"
+autoplay = "idle"
+flip_h = true
+script = ExtResource("3_sprite")

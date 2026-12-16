@@ -1,0 +1,39 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://cdcljv24fuhpe"]
+
+[ext_resource type="Texture2D" uid="uid://c5qune1q1yu1a" path="res://demo/solar_rush/art/kairo/idle.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_top_left"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 512, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_top_right"]
+atlas = ExtResource("1_sheet")
+region = Rect2(512, 0, 512, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bottom_left"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 768, 512, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bottom_right"]
+atlas = ExtResource("1_sheet")
+region = Rect2(512, 768, 512, 768)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_top_left")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_top_right")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bottom_left")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bottom_right")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 4.0
+}]

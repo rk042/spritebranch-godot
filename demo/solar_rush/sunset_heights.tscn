@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://demo/solar_rush/art/sunset_heights.png" id="1_sunset"]
+[ext_resource type="Script" path="res://demo/solar_rush/skyline_lights.gd" id="2_lights"]
+
+[node name="SunsetHeights" type="Node2D"]
+
+[node name="Rooftop" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_sunset")
+centered = false
+
+[node name="SkylineLights" type="Node2D" parent="."]
+script = ExtResource("2_lights")

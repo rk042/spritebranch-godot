@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://o5efgvsovnwx"]
+
+[ext_resource type="SpriteFrames" uid="uid://cdcljv24fuhpe" path="res://demo/solar_rush/kairo_idle.tres" id="1_idle"]
+
+[node name="KairoIdlePreview" type="ColorRect" unique_id=975859327]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.105, 0.11, 0.125, 1)
+
+[node name="Center" type="Control" parent="." unique_id=951685992]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Ground" type="ColorRect" parent="Center" unique_id=902862834]
+layout_mode = 0
+offset_left = -96.0
+offset_top = 65.0
+offset_right = 96.0
+offset_bottom = 66.0
+color = Color(0.38, 0.39, 0.42, 1)
+
+[node name="Kairo" type="AnimatedSprite2D" parent="Center" unique_id=1025574232]
+texture_filter = 1
+scale = Vector2(0.173, 0.173)
+sprite_frames = ExtResource("1_idle")
+animation = &"idle"
+autoplay = "idle"

@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/solar_rush/fighters_preview.gd" id="1_preview"]
+[ext_resource type="Script" path="res://demo/solar_rush/fighter_sprite.gd" id="2_sprite"]
+[ext_resource type="SpriteFrames" path="res://demo/solar_rush/kairo_frames.tres" id="3_kairo"]
+[ext_resource type="SpriteFrames" path="res://demo/solar_rush/veska_frames.tres" id="4_veska"]
+
+[node name="FightersPreview" type="ColorRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.085, 0.095, 0.115, 1)
+script = ExtResource("1_preview")
+
+[node name="Center" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Ground" type="ColorRect" parent="Center"]
+layout_mode = 0
+offset_left = -300.0
+offset_top = 65.0
+offset_right = 300.0
+offset_bottom = 66.0
+color = Color(0.39, 0.42, 0.47, 1)
+
+[node name="Left" type="Node2D" parent="Center"]
+position = Vector2(-155, 65)
+
+[node name="Kairo" type="AnimatedSprite2D" parent="Center/Left"]
+texture_filter = 1
+sprite_frames = ExtResource("3_kairo")
+animation = &"idle"
+flip_h = false
+scale = Vector2(0.173, 0.173)
+position = Vector2(0, -64)
+script = ExtResource("2_sprite")
+
+[node name="Right" type="Node2D" parent="Center"]
+position = Vector2(155, 65)
+
+[node name="Veska" type="AnimatedSprite2D" parent="Center/Right"]
+texture_filter = 1
+sprite_frames = ExtResource("4_veska")
+animation = &"idle"
+flip_h = true
+scale = Vector2(0.173, 0.173)
+position = Vector2(4.844, -64)
+script = ExtResource("2_sprite")
+
+[node name="Status" type="Label" parent="Center"]
+layout_mode = 0
+offset_left = -345.0
+offset_top = -163.0
+offset_right = 345.0
+offset_bottom = -133.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Idle"
+horizontal_alignment = 1
+
+[node name="KairoLabel" type="Label" parent="Center"]
+layout_mode = 0
+offset_left = -230.0
+offset_top = 79.0
+offset_right = -80.0
+offset_bottom = 109.0
+theme_override_colors/font_color = Color(1, 0.65, 0.36, 1)
+theme_override_font_sizes/font_size = 16
+text = "KAIRO"
+horizontal_alignment = 1
+
+[node name="VeskaLabel" type="Label" parent="Center"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 79.0
+offset_right = 230.0
+offset_bottom = 109.0
+theme_override_colors/font_color = Color(0.4, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "VESKA"
+horizontal_alignment = 1
+
+[node name="States" type="Label" parent="Center"]
+layout_mode = 0
+offset_left = -345.0
+offset_top = 148.0
+offset_right = 345.0
+offset_bottom = 178.0
+theme_override_colors/font_color = Color(0.87, 0.89, 0.92, 1)
+theme_override_font_sizes/font_size = 15
+text = "1  Idle     2  Walk     3  Jump     4  Dodge     5  Kick     6  Flying kick     7  Hit     8  Death"
+horizontal_alignment = 1
+
+[node name="Controls" type="Label" parent="Center"]
+layout_mode = 0
+offset_left = -345.0
+offset_top = 179.0
+offset_right = 345.0
+offset_bottom = 209.0
+theme_override_colors/font_color = Color(0.68, 0.73, 0.81, 1)
+theme_override_font_sizes/font_size = 15
+text = "R  Replay      ·      F  Flip both      ·      Space  Pause / resume"
+horizontal_alignment = 1

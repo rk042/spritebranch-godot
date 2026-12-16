@@ -1,0 +1,100 @@
+[gd_scene format=3 uid="uid://5l4gst0hhwag"]
+
+[ext_resource type="Script" uid="uid://k8w1khyokj70" path="res://demo/solar_rush/solar_rush.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://demo/solar_rush/sunset_heights.tscn" id="2_arena"]
+[ext_resource type="Script" uid="uid://dwkwnvvg1apa2" path="res://demo/solar_rush/fighter_sprite.gd" id="3_pose"]
+[ext_resource type="SpriteFrames" uid="uid://y1f40lp531oi" path="res://demo/solar_rush/kairo_frames.tres" id="4_kairo"]
+[ext_resource type="SpriteFrames" uid="uid://cb3t3cf0eqglh" path="res://demo/solar_rush/veska_frames.tres" id="5_veska"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[node name="SolarRush" type="Node2D" unique_id=1621439293]
+script = ExtResource("1_game")
+
+[node name="Home" type="Node2D" parent="." unique_id=201446177]
+
+[node name="SunsetHeights" parent="Home" unique_id=1608796671 instance=ExtResource("2_arena")]
+
+[node name="Embers" type="Node2D" parent="Home" unique_id=1636082012]
+
+[node name="Kairo" type="Node2D" parent="Home" unique_id=209326122]
+position = Vector2(170, 426)
+
+[node name="Shadow" type="Polygon2D" parent="Home/Kairo" unique_id=465110065]
+color = Color(0.035, 0.05, 0.15, 0.27)
+polygon = PackedVector2Array(-32, 0, -30, -2, -23, -3.5, -12, -4.6, 0, -5, 12, -4.6, 23, -3.5, 30, -2, 32, 0, 30, 2, 23, 3.5, 12, 4.6, 0, 5, -12, 4.6, -23, 3.5, -30, 2)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Home/Kairo" unique_id=1602677795]
+texture_filter = 1
+position = Vector2(0, -64)
+scale = Vector2(0.173, 0.173)
+sprite_frames = ExtResource("4_kairo")
+animation = &"idle"
+autoplay = "idle"
+script = ExtResource("3_pose")
+
+[node name="Veska" type="Node2D" parent="Home" unique_id=198276981]
+position = Vector2(598, 426)
+
+[node name="Shadow" type="Polygon2D" parent="Home/Veska" unique_id=872367722]
+color = Color(0.035, 0.05, 0.15, 0.27)
+polygon = PackedVector2Array(-32, 0, -30, -2, -23, -3.5, -12, -4.6, 0, -5, 12, -4.6, 23, -3.5, 30, -2, 32, 0, 30, 2, 23, 3.5, 12, 4.6, 0, 5, -12, 4.6, -23, 3.5, -30, 2)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Home/Veska" unique_id=531423769]
+texture_filter = 1
+position = Vector2(4.844, -64)
+scale = Vector2(0.173, 0.173)
+sprite_frames = ExtResource("5_veska")
+animation = &"idle"
+autoplay = "idle"
+flip_h = true
+script = ExtResource("3_pose")
+
+[node name="FightContainer" type="Node2D" parent="." unique_id=637415152]
+
+[node name="Interface" type="CanvasLayer" parent="." unique_id=845491724]
+layer = 5
+
+[node name="Menu" type="Node2D" parent="Interface" unique_id=196836737]
+
+[node name="Logo" type="Node2D" parent="Interface/Menu" unique_id=1344118596]
+position = Vector2(384, 108)
+rotation = -0.045
+
+[node name="Solar" type="Node2D" parent="Interface/Menu/Logo" unique_id=1759481573]
+skew = 0.19
+
+[node name="Rush" type="Node2D" parent="Interface/Menu/Logo" unique_id=293150899]
+skew = 0.19
+
+[node name="Play" type="Button" parent="Interface/Menu" unique_id=1649073539]
+offset_left = 274.0
+offset_top = 334.0
+offset_right = 494.0
+offset_bottom = 402.0
+pivot_offset = Vector2(110, 34)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/pressed = SubResource("Empty")
+theme_override_styles/hover = SubResource("Empty")
+theme_override_styles/disabled = SubResource("Empty")
+theme_override_styles/focus = SubResource("Empty")
+text = "PLAY"
+
+[node name="Plate" type="Node2D" parent="Interface/Menu/Play" unique_id=1728033803]
+show_behind_parent = true
+position = Vector2(110, 34)
+
+[node name="HUD" type="Node2D" parent="Interface" unique_id=1013504861]
+visible = false
+
+[node name="Result" type="Node2D" parent="Interface" unique_id=1576943086]
+visible = false
+position = Vector2(384, 192)
+
+[node name="Heading" type="Node2D" parent="Interface/Result" unique_id=484433573]
+skew = 0.16
+
+[node name="Wipe" type="Node2D" parent="Interface" unique_id=107362394]
+position = Vector2(-900, 0)

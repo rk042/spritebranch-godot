@@ -1,11 +1,12 @@
-# Sunseed Glade
+# Playable demos
 
-Sunseed Glade is a small collection game that shows SpriteBranch artwork used as native Godot textures. The demo runs without the addon, an API key, or network access.
+These two games use SpriteBranch artwork as native Godot textures. Both run offline without the addon, an OpenAI key or generation history.
 
-1. Extract the demo ZIP and import the included `project.godot` in Godot 4.8 stable Standard.
-2. Press **F5** to run the project. If you already have the project open, you can also open `res://demo/jungle_clearing.tscn` and press **F6**.
-3. Move with **WASD** or the **arrow keys**. Collect seven sunseeds for 100 points each. Press **R**, click **Restart**, or choose **Play again** after completing the round.
+Import the repository’s `project.godot` in Godot 4.8 stable Standard (Compatibility renderer). Press **F5** for Sunseed Glade, or open either entry scene and press **F6**.
 
-The clearing, explorer, sunseeds, rocks, ferns, HUD frame, button art, and reward chest use AI-generated images. Some were cropped, resized, or cleaned for in-game use. Godot scenes and controls handle the gameplay and HUD.
+| Game | Goal | Entry scene |
+| --- | --- | --- |
+| [Sunseed Glade](sunseed_glade/README.md) | Explore the jungle clearing and collect seven sunseeds. | `res://demo/sunseed_glade/jungle_clearing.tscn` |
+| [Solar Rush](solar_rush/README.md) | Take on Veska in a rooftop fight as Kairo. | `res://demo/solar_rush/solar_rush.tscn` |
 
-Demo code is distributed under the [MIT License](../LICENSE), copyright 2026 rk042. The artwork accompanies the demo and its AI origin is disclosed here. The code license does not assert rights in generated images beyond those held by the publisher.
+The v0.1.0 demo ZIP includes Sunseed Glade only.

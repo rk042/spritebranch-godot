@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Sunseed Glade"
-run/main_scene="res://demo/jungle_clearing.tscn"
+run/main_scene="res://demo/sunseed_glade/jungle_clearing.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [rendering]

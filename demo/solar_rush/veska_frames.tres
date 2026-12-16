@@ -1,0 +1,205 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://cb3t3cf0eqglh"]
+
+[ext_resource type="Texture2D" uid="uid://dqf5wqd8yq4w" path="res://demo/solar_rush/art/veska/idle.png" id="1_idle"]
+[ext_resource type="Texture2D" uid="uid://b0exyptu5pvl0" path="res://demo/solar_rush/art/veska/attacks.png" id="2_attacks"]
+[ext_resource type="Texture2D" uid="uid://bbrjghrremnbg" path="res://demo/solar_rush/art/veska/movement.png" id="3_movement"]
+[ext_resource type="Texture2D" uid="uid://fn3pch1ocxxx" path="res://demo/solar_rush/art/veska/reactions.png" id="4_reactions"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_reactions_2"]
+atlas = ExtResource("4_reactions")
+region = Rect2(768, 0, 768, 512)
+metadata/ground_anchor = Vector2(392, 507)
+metadata/pose_scale = 0.225
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_reactions_3"]
+atlas = ExtResource("4_reactions")
+region = Rect2(0, 512, 768, 512)
+metadata/ground_anchor = Vector2(393, 470)
+metadata/pose_scale = 0.218
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_reactions_4"]
+atlas = ExtResource("4_reactions")
+region = Rect2(768, 512, 768, 512)
+metadata/ground_anchor = Vector2(392, 471)
+metadata/pose_scale = 0.218
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_reactions_1"]
+atlas = ExtResource("4_reactions")
+region = Rect2(0, 0, 768, 512)
+metadata/ground_anchor = Vector2(386, 498)
+metadata/pose_scale = 0.218
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attacks_3"]
+atlas = ExtResource("2_attacks")
+region = Rect2(0, 517, 768, 507)
+metadata/ground_anchor = Vector2(355, 502)
+metadata/pose_scale = 0.245
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attacks_4"]
+atlas = ExtResource("2_attacks")
+region = Rect2(768, 517, 768, 507)
+metadata/ground_anchor = Vector2(282, 502)
+metadata/pose_scale = 0.235
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_movement_3"]
+atlas = ExtResource("3_movement")
+region = Rect2(0, 768, 512, 768)
+metadata/ground_anchor = Vector2(258, 744)
+metadata/pose_scale = 0.17
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_1"]
+atlas = ExtResource("1_idle")
+region = Rect2(0, 0, 512, 768)
+metadata/ground_anchor = Vector2(284, 752)
+metadata/pose_scale = 0.173
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_2"]
+atlas = ExtResource("1_idle")
+region = Rect2(512, 0, 512, 768)
+metadata/ground_anchor = Vector2(284, 752)
+metadata/pose_scale = 0.173
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_3"]
+atlas = ExtResource("1_idle")
+region = Rect2(0, 768, 512, 768)
+metadata/ground_anchor = Vector2(284, 752)
+metadata/pose_scale = 0.173
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_4"]
+atlas = ExtResource("1_idle")
+region = Rect2(512, 768, 512, 768)
+metadata/ground_anchor = Vector2(284, 752)
+metadata/pose_scale = 0.173
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_movement_4"]
+atlas = ExtResource("3_movement")
+region = Rect2(512, 768, 512, 768)
+metadata/ground_anchor = Vector2(268, 744)
+metadata/pose_scale = 0.17
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attacks_1"]
+atlas = ExtResource("2_attacks")
+region = Rect2(0, 0, 768, 517)
+metadata/ground_anchor = Vector2(392, 515)
+metadata/pose_scale = 0.252
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_attacks_2"]
+atlas = ExtResource("2_attacks")
+region = Rect2(768, 0, 768, 517)
+metadata/ground_anchor = Vector2(237, 513)
+metadata/pose_scale = 0.252
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_movement_1"]
+atlas = ExtResource("3_movement")
+region = Rect2(0, 0, 512, 768)
+metadata/ground_anchor = Vector2(277, 765)
+metadata/pose_scale = 0.17
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_movement_2"]
+atlas = ExtResource("3_movement")
+region = Rect2(512, 0, 512, 768)
+metadata/ground_anchor = Vector2(240, 761)
+metadata/pose_scale = 0.17
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_reactions_2")
+}, {
+"duration": 1.8,
+"texture": SubResource("AtlasTexture_reactions_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_reactions_4")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.8,
+"texture": SubResource("AtlasTexture_reactions_1")
+}],
+"loop": 0,
+"name": &"dodge",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.8,
+"texture": SubResource("AtlasTexture_attacks_3")
+}, {
+"duration": 2.2,
+"texture": SubResource("AtlasTexture_attacks_4")
+}, {
+"duration": 2.0,
+"texture": SubResource("AtlasTexture_movement_3")
+}],
+"loop": 0,
+"name": &"flying_kick",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.8,
+"texture": SubResource("AtlasTexture_reactions_2")
+}],
+"loop": 0,
+"name": &"hit",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_4")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_movement_3")
+}, {
+"duration": 3.0,
+"texture": SubResource("AtlasTexture_movement_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_movement_3")
+}],
+"loop": 0,
+"name": &"jump",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 0.8,
+"texture": SubResource("AtlasTexture_attacks_1")
+}, {
+"duration": 0.9,
+"texture": SubResource("AtlasTexture_attacks_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_attacks_1")
+}],
+"loop": 0,
+"name": &"kick",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_movement_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_movement_2")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 6.0
+}]
