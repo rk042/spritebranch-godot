@@ -18,6 +18,23 @@ var _openai: OpenAIService
 var _key_entry: LineEdit
 var _clear_key: Button
 var _check_connection: Button
+const Bar = preload("toolbar.gd")
+var _bar := Bar.new()
+var _generation: Label
+var _stop: Button
+var _motion := CheckBox.new()
+var _provider := OptionButton.new()
+var _api := VBoxContainer.new()
+var _local := VBoxContainer.new()
+var _codex := preload("local_codex.gd").new()
+var _auth: Label
+var _model := OptionButton.new()
+var _effort := OptionButton.new()
+var _catalog := []
+var _check_local: Button
+var _saved_model := ""
+var _saved_effort := ""
+var _cancelled := false
 var _credential_status: Label
 var _connection_status: Label
 var _checking := false
@@ -40,26 +57,6 @@ func _ready() -> void:
 	_openai = OpenAIService.new()
 	add_child(_openai)
 	_add_openai_controls()
-
-	var hint := Label.new()
-	hint.text = "Right-click the canvas to add an asset. Middle-drag to pan. Scroll to zoom. Select one asset and press Delete to remove it."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(hint)
-
-	var workspace_controls := HBoxContainer.new()
-	add_child(workspace_controls)
-	var style := Label.new()
-	style.text = "Style preset: " + OpenAIService.STYLE_PRESET
-	style.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	workspace_controls.add_child(style)
-	var refresh := Button.new()
-	refresh.text = "Refresh Images"
-	refresh.pressed.connect(_refresh_images)
-	workspace_controls.add_child(refresh)
-	_workspace_status = Label.new()
-	_workspace_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_workspace_status.hide()
-	add_child(_workspace_status)
 
 	_graph = GraphEdit.new()
 	_graph.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -91,6 +88,9 @@ func shutdown() -> void:
 	if _openai == null or _closed:
 		return
 	cancel_pending_requests()
+	if _running_asset != null:
+		_finish_run("interrupted", "Stopped on close. Check usage before retrying.")
+	_codex.shutdown()
 	_save_workspace()
 	_closed = true
 	_openai.shutdown()
@@ -98,46 +98,162 @@ func shutdown() -> void:
 	_key_entry.clear()
 
 
-func _add_openai_controls() -> void:
-	var row := HBoxContainer.new()
-	add_child(row)
+func _note(parent: Control, message: String) -> Label:
+	var label := Label.new()
+	label.add_theme_color_override("font_color", Color("#f3f6fa"))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size.x = 396
+	label.text = message
+	parent.add_child(label)
+	return label
 
+
+func _action(parent: Control, caption: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _add_openai_controls() -> void:
+	add_child(_bar)
+	var settings := _bar.section("Settings · OpenAI API")
+	_provider.add_item("OpenAI API")
+	_provider.add_item("Local Codex")
+	_provider.item_selected.connect(_select_provider)
+	settings.add_child(_provider)
+	settings.add_child(_api)
+	_credential_status = _note(_api, "")
 	_key_entry = LineEdit.new()
-	_key_entry.placeholder_text = "OpenAI API key"
 	_key_entry.secret = true
 	_key_entry.virtual_keyboard_enabled = false
 	_key_entry.drag_and_drop_selection_enabled = false
-	_key_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_key_entry.text_changed.connect(_on_key_entry_changed)
 	_key_entry.text_submitted.connect(_accept_session_key)
-	row.add_child(_key_entry)
+	_api.add_child(_key_entry)
+	_clear_key = _action(_api, "Clear Session Key", _clear_session_key)
+	_check_connection = _action(_api, "Check Connection", _begin_connection_check)
+	_note(_api, "Run sends your prompt to OpenAI for review and requests one PNG. Variations also send the fixed source image. API charges may apply.")
+	add_child(_codex)
+	_codex.finished.connect(_codex_finished)
+	settings.add_child(_local)
+	_local.hide()
+	_auth = _note(_local, "Checking ChatGPT sign-in…")
+	_note(_local, "Codex agent model")
+	_local.add_child(_model)
+	_model.item_selected.connect(_select_model)
+	_note(_local, "Reasoning effort")
+	_local.add_child(_effort)
+	_effort.item_selected.connect(func(_i: int) -> void: _queue_save())
+	_check_local = _action(_local, "Refresh Codex", _discover)
+	_note(_local, "Uses ChatGPT plan allowance. Image size, background and quality are requests only. No API fallback.")
+	_motion.text = "Reduce motion"
+	_motion.add_theme_color_override("font_color", Color.WHITE)
+	_motion.toggled.connect(_bar.reduce_motion)
+	_motion.toggled.connect(func(_on: bool) -> void: _queue_save())
+	settings.add_child(_motion)
 
-	_clear_key = Button.new()
-	_clear_key.text = "Clear Session Key"
-	_clear_key.pressed.connect(_clear_session_key)
-	row.add_child(_clear_key)
-
-	_check_connection = Button.new()
-	_check_connection.text = "Check Connection"
-	_check_connection.pressed.connect(_begin_connection_check)
-	row.add_child(_check_connection)
-
-	_credential_status = Label.new()
-	_credential_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_credential_status)
-	_connection_status = Label.new()
-	_connection_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_connection_status.text = "Connection not checked."
-	add_child(_connection_status)
+	var connection := _bar.section("Connection")
+	_connection_status = _note(connection, "Connection not checked. Open Settings to check access.")
+	var generation := _bar.section("Generation")
+	_generation = _note(generation, "No active run. Each API Run or Retry may incur charges.")
+	_stop = _action(generation, "Stop locally", cancel_pending_requests)
+	_stop.disabled = true
+	_note(generation, "Style preset: " + OpenAIService.STYLE_PRESET)
+	_note(generation, "Right-click to add an asset. Middle-drag to pan. Scroll to zoom. Select one asset and press Delete to remove it.")
+	var save := _bar.section("Ready")
+	_workspace_status = _note(save, "Workspace changes save locally after a short pause.")
+	_action(_bar, "Save", _manual_save)
+	_action(_bar, "Refresh", _refresh_images)
 	_refresh_credential_status()
 
-	var disclosure := Label.new()
-	disclosure.text = "Run sends your prompt to OpenAI for review and requests one PNG. Variation runs also send their fixed source image. Both requests may incur charges."
-	disclosure.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(disclosure)
+
+func _select_provider(index: int) -> void:
+	_bar.buttons[0].text = "Settings · " + _provider.text
+	_api.visible = index == 0
+	_local.visible = index == 1
+	_queue_save()
+	_refresh_busy_controls()
+	if index == 1:
+		_discover()
+	else:
+		_connection_status.text = "OpenAI API not checked."
+		_bar.status(1, "Unchecked", Bar.QUIET)
+
+
+func _discover() -> void:
+	if _is_busy():
+		return
+	_auth.text = "Checking Local Codex…"
+	_connection_status.text = _auth.text
+	_bar.status(1, "Checking", Bar.BUSY)
+	_set_checking(true)
+	_codex.start()
+
+
+func _select_model(index: int) -> void:
+	var model: Dictionary = _catalog[index]
+	_effort.clear()
+	for option in model.supportedReasoningEfforts:
+		var value: String = option.reasoningEffort
+		_effort.add_item(value)
+		if value == model.defaultReasoningEffort:
+			_effort.select(_effort.item_count - 1)
+	_queue_save()
+
+
+func _codex_finished(result: Dictionary) -> void:
+	if _closed:
+		return
+	if _running_asset != null:
+		if _cancelled:
+			_finish_run("interrupted", "Codex stopped locally. Check usage before retrying.")
+		elif not result.error.is_empty():
+			_finish_run("failed", result.error)
+		else:
+			if result.get("revised") is String:
+				_running_attempt.refined_prompt = result.revised
+			_on_image_generated(result, _running_asset)
+		return
+	var previous_model := _agent_name()
+	var previous_effort := _effort.text if _effort.selected >= 0 else _saved_effort
+	_catalog = result.get("models", [])
+	_model.clear()
+	_effort.clear()
+	if _catalog.is_empty():
+		_auth.text = result.error
+		_bar.status(1, "Unavailable", Bar.BAD)
+	else:
+		_auth.text = "Signed in with ChatGPT · Local Codex"
+		_bar.status(1, "Signed in", Bar.GOOD)
+		var selected := 0
+		for i in _catalog.size():
+			var model: Dictionary = _catalog[i]
+			_model.add_item(model.displayName)
+			if model.model == previous_model or (previous_model == "" and model.isDefault):
+				selected = i
+		_model.select(selected)
+		_select_model(selected)
+		if _agent_name() == previous_model:
+			for i in _effort.item_count:
+				if _effort.get_item_text(i) == previous_effort:
+					_effort.select(i)
+	_connection_status.text = _auth.text
+	_set_checking(false)
+
+
+func _agent_name() -> String:
+	return _catalog[_model.selected].model if _model.selected >= 0 else _saved_model
+
+
+func _manual_save() -> void:
+	_queue_save()
+	_save_workspace()
 
 
 func _on_key_entry_changed(_text: String) -> void:
+	_bar.status(1, "Unchecked", Bar.QUIET)
 	_connection_status.text = "Connection not checked."
 	_refresh_credential_status()
 
@@ -155,6 +271,7 @@ func _clear_session_key() -> void:
 		return
 	_openai.set_session_key("")
 	_key_entry.clear()
+	_bar.status(1, "Unchecked", Bar.QUIET)
 	_connection_status.text = "Session key cleared. Connection not checked."
 	_refresh_credential_status()
 
@@ -163,11 +280,14 @@ func _refresh_credential_status() -> void:
 	_key_entry.placeholder_text = "OpenAI API key"
 	match _openai.credential_source():
 		OpenAIService.CredentialSource.SESSION:
+			_provider.tooltip_text = "OpenAI · Session"
 			_key_entry.placeholder_text = "Replace OpenAI session key"
 			_credential_status.text = "Credential source: session key."
 		OpenAIService.CredentialSource.ENVIRONMENT:
+			_provider.tooltip_text = "OpenAI · Env"
 			_credential_status.text = "Credential source: OPENAI_API_KEY environment fallback."
 		OpenAIService.CredentialSource.NONE:
+			_provider.tooltip_text = "OpenAI · No key"
 			_credential_status.text = "No OpenAI credential. Enter a session key or set OPENAI_API_KEY before launching Godot."
 	if not _key_entry.text.strip_edges().is_empty():
 		_credential_status.text = "Press Enter, Check Connection or Run to use the entered key for this session."
@@ -179,6 +299,7 @@ func _begin_connection_check() -> void:
 	_accept_session_key(_key_entry.text)
 	_refresh_credential_status()
 	_set_checking(true)
+	_bar.status(1, "Checking", Bar.BUSY)
 	_prompt_model_status = ""
 	_check_model(OpenAIService.PROMPT_MODEL)
 
@@ -187,6 +308,7 @@ func _check_model(model: String) -> void:
 	_connection_status.text = _prompt_model_status + "Checking %s…" % model
 	var start_error := _openai.check_model(model, _on_model_checked.bind(model))
 	if not start_error.is_empty():
+		_bar.status(1, "Failed", Bar.BAD)
 		_connection_status.text = _prompt_model_status + start_error
 		_set_checking(false)
 
@@ -203,6 +325,8 @@ func _on_model_checked(response: Dictionary, model: String) -> void:
 			_check_model(OpenAIService.IMAGE_MODEL)
 			return
 		message += "\n%s was not checked." % OpenAIService.IMAGE_MODEL
+	var ok: bool = response["error"] == "" and _prompt_model_status == "%s available.\n" % OpenAIService.PROMPT_MODEL
+	_bar.status(1, "Ready" if ok else "Failed", Bar.GOOD if ok else Bar.BAD)
 	_connection_status.text = _prompt_model_status + message
 	_set_checking(false)
 
@@ -218,11 +342,16 @@ func _is_busy() -> bool:
 
 func _refresh_busy_controls() -> void:
 	var busy := _is_busy()
+	_provider.disabled = busy
+	_check_local.disabled = busy
+	_model.disabled = busy or _catalog.is_empty()
+	_effort.disabled = _model.disabled
 	_key_entry.editable = not busy
 	_check_connection.disabled = busy
 	_clear_key.disabled = busy
 	for asset in _assets.values():
-		asset.run_button.disabled = busy or _save_blocked
+		asset.run_button.disabled = busy or _save_blocked or (_provider.selected == 1 and _catalog.is_empty())
+		asset.run_button.tooltip_text = "Uses Local Codex plan allowance." if _provider.selected == 1 else "OpenAI API charges may apply."
 
 
 func _show_canvas_menu(at_position: Vector2) -> void:
@@ -253,7 +382,9 @@ func _create_asset(at_position: Vector2, record := {}) -> AssetNode:
 	asset.background.select(OpenAIService.BACKGROUNDS.find(record.get("background", "transparent")))
 	asset.image_size.select(OpenAIService.IMAGE_SIZES.keys().find(record.get("image_size", OpenAIService.DEFAULT_SIZE)))
 	asset.quality.select(OpenAIService.IMAGE_QUALITIES.find(record.get("image_quality", OpenAIService.DEFAULT_QUALITY)))
-	asset.run_button.disabled = _is_busy() or _save_blocked
+	asset.update_dimensions()
+	asset.sheet.restore(record.get("sheet", {}))
+	_refresh_busy_controls()
 	asset.run_button.pressed.connect(_begin_run.bind(asset))
 	asset.variation_button.pressed.connect(_create_variation.bind(asset))
 	asset.tree_exiting.connect(_on_asset_exiting.bind(asset))
@@ -275,6 +406,7 @@ func _create_variation(parent: AssetNode) -> void:
 	var child := _create_asset(position_to_right, {
 		"parent_id": parent.asset_id,
 		"source_id": source["id"],
+		"sheet": source.get("sheet", {}),
 		"background": settings.get("background", OpenAIService.BACKGROUNDS[parent.background.selected]),
 		"image_size": source_size if source_size in OpenAIService.IMAGE_SIZES else OpenAIService.DEFAULT_SIZE,
 		"image_quality": source_quality if source_quality in OpenAIService.IMAGE_QUALITIES else OpenAIService.DEFAULT_QUALITY,
@@ -356,6 +488,13 @@ func _restore_workspace() -> void:
 		_restoring = false
 		_block_saves("Cannot read this SpriteBranch workspace. Check the JSON or restore a valid backup, then reopen. The saved files are unchanged.")
 		return
+	_saved_model = saved.get("agent_model", "")
+	_saved_effort = saved.get("effort", "")
+	if saved.get("provider") == "Local Codex":
+		_provider.select(1)
+		_select_provider(1)
+	_motion.button_pressed = saved.get("reduce_motion", false) == true
+	_bar.status(3, "Saved", Bar.GOOD)
 	var interrupted := false
 	for record: Dictionary in saved["nodes"]:
 		# Compare a legacy node against the defaults it displays after reopening.
@@ -403,13 +542,15 @@ func _block_saves(message: String) -> void:
 
 func _show_workspace_message(message: String) -> void:
 	_workspace_status.text = message
-	_workspace_status.show()
+	_bar.status(3, "Review", Bar.BAD)
 
 
 func _queue_save() -> void:
 	if _restoring or _save_blocked or _closed:
 		return
 	_dirty = true
+	_bar.status(3, "Pending", Bar.BUSY)
+	_workspace_status.text = "Unsaved changes."
 	_save_timer.start()
 
 
@@ -432,6 +573,10 @@ func _save_workspace(removing: AssetNode = null, retained := {}) -> bool:
 		records[removing.asset_id] = retained
 	var error := Store.save_workspace({
 		"version": Store.VERSION,
+		"reduce_motion": _motion.button_pressed,
+		"provider": _provider.text,
+		"agent_model": _agent_name(),
+		"effort": _effort.text if _effort.selected >= 0 else _saved_effort,
 		"nodes": records.values(),
 		"style_preset": OpenAIService.STYLE_PRESET,
 		"scroll": [scroll.x, scroll.y],
@@ -444,7 +589,8 @@ func _save_workspace(removing: AssetNode = null, retained := {}) -> bool:
 	_saved_records = records
 	_saved_scroll = scroll
 	_saved_zoom = zoom
-	_workspace_status.hide()
+	_workspace_status.text = "Saved to .spritebranch/workspace.json"
+	_bar.status(3, "Saved", Bar.GOOD)
 	return true
 
 
@@ -549,6 +695,10 @@ func _begin_run(asset: AssetNode) -> void:
 	if prompt.strip_edges().is_empty():
 		asset.set_status("Failed", "Enter a prompt before running.")
 		return
+	var problem := asset.sheet.problem()
+	if not problem.is_empty():
+		asset.set_status("Review sheet", problem)
+		return
 	var settings := asset.image_options()
 	var source_png := PackedByteArray()
 	if not asset.source_id.is_empty():
@@ -559,12 +709,22 @@ func _begin_run(asset: AssetNode) -> void:
 		if not source_error.is_empty():
 			asset.set_status("Cannot run variation", source_error)
 			return
-	_accept_session_key(_key_entry.text)
-	var error := _openai.credential_error()
+	var local := _provider.selected == 1
+	var error := ""
+	if local:
+		if _catalog.is_empty() or _effort.selected < 0:
+			error = "Check Local Codex in Settings."
+	else:
+		_accept_session_key(_key_entry.text)
+		error = _openai.credential_error()
 	if not error.is_empty():
 		asset.set_status("Failed", error)
 		return
 
+	_bar.status(2, "Running", Bar.BUSY)
+	_cancelled = false
+	_generation.text = "Local Codex is using plan allowance." if local else "OpenAI API request active. Stopping locally may still incur charges."
+	_stop.disabled = false
 	_running_asset = asset
 	_refresh_busy_controls()
 	var id := Store.new_id()
@@ -573,6 +733,7 @@ func _begin_run(asset: AssetNode) -> void:
 	_attempt_ids[id] = true
 	_running_attempt = {
 		"id": id,
+		"provider": _provider.text,
 		"state": "pending",
 		"error": "",
 		"original_prompt": prompt,
@@ -583,10 +744,28 @@ func _begin_run(asset: AssetNode) -> void:
 		"image_model": OpenAIService.IMAGE_MODEL,
 		"image_settings": OpenAIService.IMAGE_SETTINGS.merged(settings),
 	}
+	if asset.sheet.mode.selected == 1:
+		_running_attempt["sheet"] = asset.sheet.snapshot()
+		_running_attempt["layout"] = AssetNode.Sheet.instruction(_running_attempt.sheet, asset.sheet.output, settings.background)
+		prompt += "\n" + _running_attempt.layout
+	if local:
+		_running_attempt.prompt_model = _agent_name()
+		_running_attempt.image_model = "Codex built-in image generation"
+		_running_attempt.effort = _effort.text
+		_running_attempt.erase("refinement_max_tokens")
+		_running_attempt.image_settings = settings
+		_running_attempt.sent_prompt = "Generate one PNG, %s, %s background, %s quality. Style: %s. %s" % [
+			settings["size"], settings.background, settings.quality, OpenAIService.STYLE_PRESET, prompt]
 	asset.add_attempt(_running_attempt)
 	_dirty = true
 	if not _save_workspace():
 		_finish_run("failed", "The workspace must save before starting a request.")
+		return
+	if local:
+		asset.set_status("Generating with Local Codex")
+		var reference := _pinned_attempt(asset) if not source_png.is_empty() else {}
+		_codex.start({"model":_agent_name(), "effort":_effort.text, "prompt":_running_attempt.sent_prompt,
+			"path":reference.get("path",""), "digest":reference.get("sha256","")})
 		return
 	asset.set_status("Reviewing prompt")
 	error = _openai.refine_prompt(prompt, settings["background"], _on_prompt_reviewed.bind(asset, source_png))
@@ -604,6 +783,8 @@ func _on_prompt_reviewed(result: Dictionary, asset: AssetNode, source_png: Packe
 		_finish_run("failed", result["error"])
 		return
 	attempt["refined_prompt"] = result["text"]
+	if attempt.has("layout"):
+		attempt["refined_prompt"] += "\n" + attempt.layout
 	_dirty = true
 	if not _save_workspace():
 		_finish_run("failed", "Could not save the refined prompt. No image request was sent.")
@@ -633,12 +814,17 @@ func _on_image_generated(result: Dictionary, asset: AssetNode) -> void:
 	var image: Image = result["image"]
 	var size := image.get_size()
 	var expected: Vector2i = OpenAIService.IMAGE_SIZES[attempt["image_settings"]["size"]]
-	if size != expected:
+	var keep_original: bool = attempt.has("sheet") or attempt.get("provider") == "Local Codex"
+	if size != expected and keep_original:
+		attempt["review"] = "Review: PNG dimensions differ from the requested size."
+	elif size != expected:
 		_finish_run("failed", "OpenAI returned %d × %d pixels. Expected %d × %d." % [size.x, size.y, expected.x, expected.y])
 		return
 	var has_transparency := image.detect_alpha() != Image.ALPHA_NONE
 	var wants_transparency: bool = attempt["image_settings"]["background"] == "transparent"
-	if wants_transparency != has_transparency:
+	if wants_transparency != has_transparency and keep_original:
+		attempt["review"] = attempt.get("review", "") + " Review background transparency."
+	elif wants_transparency != has_transparency:
 		var detail := "The PNG has no transparent pixels." if wants_transparency else "The PNG contains transparency despite the opaque setting."
 		_finish_run("failed", detail)
 		return
@@ -652,7 +838,7 @@ func _on_image_generated(result: Dictionary, asset: AssetNode) -> void:
 	attempt["sha256"] = Store.digest(bytes)
 	attempt["width"] = size.x
 	attempt["height"] = size.y
-	_finish_run("completed")
+	_finish_run("completed", attempt.get("review", ""))
 
 
 func _can_finish_stage(asset: AssetNode) -> bool:
@@ -666,6 +852,9 @@ func _can_finish_stage(asset: AssetNode) -> bool:
 
 
 func _finish_run(state: String, detail := "") -> void:
+	_stop.disabled = true
+	_bar.status(2, state.capitalize(), Bar.GOOD if state == "completed" else Bar.BAD)
+	_generation.text = _provider.text + " · " + state.capitalize() + " " + detail
 	_running_attempt["state"] = state
 	_running_attempt["error"] = detail
 	_running_asset.finish_attempt(_running_attempt)
@@ -679,15 +868,26 @@ func _finish_run(state: String, detail := "") -> void:
 func cancel_pending_requests() -> void:
 	if _openai == null or _closed:
 		return
+	if _provider.selected == 1:
+		_stop.disabled = true
+		_cancelled = true
+		_codex.cancel()
+		return
 	_openai.cancel_request()
 	if _running_asset != null:
 		_finish_run("interrupted", _CANCELLED)
 	if _checking:
+		_bar.status(1, "Cancelled", Bar.QUIET)
 		_connection_status.text = "Connection check cancelled."
 		_set_checking(false)
 
 
 func _on_asset_exiting(asset: AssetNode) -> void:
 	if asset == _running_asset:
+		if _provider.selected == 1:
+			cancel_pending_requests()
+			if _running_asset == null:
+				return
+			_codex.shutdown()
 		_openai.cancel_request()
 		_finish_run("interrupted", _CANCELLED)

@@ -1,6 +1,7 @@
-﻿@tool
+@tool
 extends RefCounted
 
+const Sheet = preload("sheet.gd")
 const VERSION := 1
 const DIRECTORY := "res://.spritebranch"
 const WORKSPACE := DIRECTORY + "/workspace.json"
@@ -110,6 +111,25 @@ static func apply_png(attempt: Dictionary, asset_name: String, attempt_number: i
 	return _write_new_png(path, bytes)
 
 
+static func export_copy(attempt: Dictionary, image: Image) -> String:
+	if image == null or image.is_empty() or load_attempt_png(attempt).is_empty():
+		return ""
+	var bytes := image.save_png_to_buffer()
+	if bytes.is_empty():
+		return ""
+	var folder := PROJECT_ART.path_join("exports")
+	if DirAccess.make_dir_recursive_absolute(folder) != OK:
+		return ""
+	var hash_value := digest(bytes)
+	var name := "%s-%dx%d-%s.png" % [attempt.id, image.get_width(), image.get_height(), hash_value.left(16)]
+	var path := folder.path_join(name)
+	if FileAccess.file_exists(path):
+		return path if FileAccess.get_sha256(path) == hash_value else ""
+	if _write_new_png(path, bytes) != OK:
+		return ""
+	return path if FileAccess.get_sha256(path) == hash_value else ""
+
+
 static func _filename_stem(asset_name: String) -> String:
 	var stem := ""
 	for character in asset_name.to_lower():
@@ -160,10 +180,16 @@ static func _valid_workspace(data: Dictionary) -> bool:
 		return false
 	if not _valid_number(data.get("zoom")) or data["zoom"] <= 0:
 		return false
+	if data.get("provider", "OpenAI API") not in ["OpenAI API", "Local Codex"]:
+		return false
+	if not data.get("agent_model", "") is String or not data.get("effort", "") is String:
+		return false
 	var node_ids := {}
 	var attempt_ids := {}
 	for node: Variant in data["nodes"]:
 		if not node is Dictionary or not _valid_id(node.get("id"), 32) or node_ids.has(node["id"]):
+			return false
+		if not Sheet.valid(node.get("sheet", {})):
 			return false
 		if not node.get("removed", false) is bool:
 			return false
@@ -201,8 +227,16 @@ static func _valid_attempt(attempt: Variant) -> bool:
 	for key in ["original_prompt", "refined_prompt", "style_preset", "prompt_model", "image_model", "error"]:
 		if not attempt.get(key) is String:
 			return false
+	if attempt.get("provider", "OpenAI API") not in ["OpenAI API", "Local Codex"]:
+		return false
+	if attempt.get("provider") == "Local Codex" and (not attempt.get("effort") is String or not attempt.get("sent_prompt") is String):
+		return false
+	if not Sheet.valid(attempt.get("sheet", {})):
+		return false
 	var settings: Variant = attempt.get("image_settings", {})
 	if not settings is Dictionary:
+		return false
+	if attempt.get("sheet", {}).get("enabled", false) and settings.get("size") not in OpenAIService.IMAGE_SIZES:
 		return false
 	if settings.has("background") and settings["background"] not in OpenAIService.BACKGROUNDS:
 		return false

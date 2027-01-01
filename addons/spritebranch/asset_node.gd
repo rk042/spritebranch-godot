@@ -1,7 +1,15 @@
-﻿@tool
+@tool
 extends GraphNode
 
 signal workspace_changed
+
+const Sheet = preload("sheet.gd")
+var review := preload("sheet_review.gd").new()
+var inspect_button := Button.new()
+var sheet := Sheet.new()
+var tabs := TabContainer.new()
+var generation := VBoxContainer.new()
+var node_page := VBoxContainer.new()
 
 const Store = preload("workspace_store.gd")
 const OpenAIService = preload("openai_service.gd")
@@ -58,7 +66,47 @@ func _ready() -> void:
 	background.item_selected.connect(func(_index: int) -> void: workspace_changed.emit())
 	image_size.item_selected.connect(func(_index: int) -> void: workspace_changed.emit())
 	quality.item_selected.connect(func(_index: int) -> void: workspace_changed.emit())
+	add_child(review)
+	review.apply_requested.connect(_export_frames)
+	review.export_requested.connect(_export_copy)
+	image_size.tooltip_text = "Provider request only. Codex may return different dimensions. Use Export after generation."
+	for i in image_size.item_count:
+		image_size.set_item_text(i, "Request " + image_size.get_item_text(i))
+	inspect_button.text = "Review sheet / Apply SpriteFrames"
+	inspect_button.pressed.connect(_review_sheet)
+	inspect_button.hide()
+	add_child(inspect_button)
+	move_child(inspect_button, _apply.get_index())
+	_apply.text = "Apply original PNG"
+	custom_minimum_size.x = 350
+	generation.name = "Generation"
+	node_page.name = "Node"
+	add_child(tabs)
+	move_child(tabs, 0)
+	tabs.use_hidden_tabs_for_min_size = false
+	tabs.add_child(generation)
+	tabs.add_child(node_page)
+	for control: Control in [$PromptLabel, prompt]:
+		control.reparent(generation, false)
+	generation.add_child(sheet)
+	for control: Control in [background, $ImageOptions, run_button]:
+		control.reparent(generation, false)
+	asset_name.reparent(node_page, false)
+	$ProjectActions.reparent(node_page, false)
+	source_label.reparent(node_page, false)
+	var identity := Label.new()
+	identity.text = "Asset ID\n" + asset_id
+	identity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node_page.add_child(identity)
+	sheet.reference.text = "Reference: " + ("Create a variation to pin a PNG." if source_id.is_empty() else "Fixed attempt " + source_id)
+	sheet.changed.connect(func() -> void: workspace_changed.emit())
+	image_size.item_selected.connect(func(_index: int) -> void: update_dimensions())
 	_fit_content_height.call_deferred()
+
+
+func update_dimensions() -> void:
+	sheet.output = OpenAIService.IMAGE_SIZES[image_options()["size"]]
+	sheet._update()
 
 
 func _fit_content_height() -> void:
@@ -86,6 +134,7 @@ func snapshot() -> Dictionary:
 		"source_id": source_id,
 		"position": [position_offset.x, position_offset.y],
 		"prompt": prompt.text,
+		"sheet": sheet.snapshot(),
 		"asset_name": asset_name.text,
 		"background": options["background"],
 		"image_size": options["size"],
@@ -168,6 +217,10 @@ func refresh_preview() -> void:
 	var available := not bytes.is_empty() and image.load_png_from_buffer(bytes) == OK and not image.is_empty()
 	variation_button.disabled = not available
 	_apply.disabled = not available
+	inspect_button.visible = available
+	inspect_button.text = "Review sheet / Apply SpriteFrames" if attempt.get("sheet", {}).get("enabled", false) else "Export resized PNG…"
+	if review.visible and (not available or attempt.id != review.attempt_id):
+		review.hide()
 	_empty_preview.visible = not available
 	_image_info.visible = available
 	_import_timer.stop()
@@ -183,7 +236,7 @@ func refresh_preview() -> void:
 	_preview.texture = null
 	match attempt.get("state"):
 		"completed":
-			_empty_preview.text = "Saved PNG missing or changed.\nRestore the original file, then Refresh Images."
+			_empty_preview.text = "Saved PNG missing or changed.\nRestore the original file, then Refresh."
 			_empty_preview.tooltip_text = attempt["path"]
 		null:
 			_empty_preview.text = "No image to preview"
@@ -216,12 +269,72 @@ static func _describe_image(image: Image, settings: Dictionary) -> String:
 	return text
 
 
+func _review_sheet() -> void:
+	var attempt := selected_attempt()
+	if Store.load_attempt_png(attempt).is_empty():
+		refresh_preview()
+		return
+	review.requested_size = OpenAIService.IMAGE_SIZES.get(attempt.get("image_settings", {}).get("size", ""), Vector2i.ZERO)
+	review.inspect(_preview.texture, attempt)
+	review.popup_centered_clamped(Vector2i(850, 640), 0.9)
+
+
+func _export_copy() -> String:
+	var attempt := selected_attempt()
+	if not review.ready_to_export() or review.export_png.disabled or attempt.get("id") != review.attempt_id:
+		return ""
+	var path := Store.export_copy(attempt, review.source.get_image())
+	if path.is_empty():
+		review.notice.text = "Could not save a separate copy. Check the original PNG and project write access."
+		return ""
+	var filesystem := EditorInterface.get_resource_filesystem()
+	if not filesystem.is_scanning() and not filesystem.is_importing():
+		filesystem.update_file(path)
+		if not ResourceLoader.exists(path):
+			filesystem.scan()
+	review.notice.text = "Exported " + path
+	return path
+
+
+func _export_frames() -> void:
+	if not review.ready_to_export() or review.apply.disabled:
+		return
+	var attempt := selected_attempt()
+	if attempt.get("id") != review.attempt_id or Store.load_attempt_png(attempt).is_empty():
+		review.notice.text = "Restore the saved PNG and reopen the review."
+		return
+	var png_path := ""
+	var texture: Texture2D
+	if review.method_picker.selected == 0:
+		_apply_selected()
+		if _create_sprite.disabled:
+			review.notice.text = _apply_status.text + " Once imported, press Apply SpriteFrames again."
+			return
+		texture = _ready_project_texture()
+		png_path = _project_path
+	else:
+		png_path = _export_copy()
+		if png_path.is_empty():
+			return
+		if ResourceLoader.exists(png_path, "Texture2D"):
+			texture = ResourceLoader.load(png_path, "Texture2D") as Texture2D
+	if texture == null:
+		review.notice.text = "Waiting for PNG import. Press Apply SpriteFrames again after import."
+		return
+	var path := review.save_frames(texture, png_path)
+	if path.is_empty():
+		review.notice.text = "Could not save SpriteFrames. Check dimensions and write access."
+		return
+	EditorInterface.get_resource_filesystem().update_file(path)
+	review.notice.text = "Saved " + path + ". Assign it to AnimatedSprite2D → Sprite Frames."
+
+
 func _apply_selected() -> void:
 	var attempt := selected_attempt()
 	var error := Store.apply_png(attempt, asset_name.text, _attempt_picker.selected + 1)
 	if error == ERR_FILE_CORRUPT:
 		refresh_preview()
-		_set_project_status("Restore the original saved PNG, then select Refresh Images.", false)
+		_set_project_status("Restore the original saved PNG, then select Refresh.", false)
 	elif error == ERR_ALREADY_EXISTS:
 		_set_project_status("The project PNG contains different bytes. Restore or move it before applying.", false)
 	elif error != OK:
@@ -252,7 +365,7 @@ func _check_project_import() -> void:
 	if not filesystem.is_scanning() and not filesystem.is_importing():
 		if _imported_texture() != null:
 			_import_timer.stop()
-			_set_project_status("Applied: " + _project_path.get_file(), true)
+			_set_project_status("Applied · Node tab for actions: " + _project_path.get_file(), true)
 			_apply_status.tooltip_text = _project_path
 			return
 		if not _scan_requested:
@@ -335,6 +448,11 @@ func _show_attempt_details() -> void:
 	) % [attempt["id"], attempt_state_label(attempt["state"]), attempt["error"],
 		attempt["original_prompt"], attempt["refined_prompt"], attempt["style_preset"],
 		attempt["prompt_model"], attempt["image_model"], JSON.stringify(attempt.get("image_settings", {}))]
+	_details_text.text += "\n\nProvider\n" + attempt.get("provider", "OpenAI API")
+	if attempt.has("effort"):
+		_details_text.text += "\nReasoning: " + attempt.effort + "\nSent prompt\n" + attempt.sent_prompt
+	if attempt.has("sheet"):
+		_details_text.text += "\n\nSheet request\n" + JSON.stringify(attempt.sheet)
 	if not source_id.is_empty():
 		_details_text.text += "\n\nFixed source\nNode %s\nAttempt %s" % [parent_id, source_id]
 	if attempt["state"] == "completed":
